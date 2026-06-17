@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Propuesta — Savio × Ads Alchemy</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.7.0/dist/tabler-icons.min.css">
+<style>
+  :root{
+    --bg:#0E1116; --panel:#171C24; --panel2:#1F2630; --border:#2C3540;
+    --gold:#D9A94E; --goldHi:#EAC174; --green:#47C98A;
+    --text:#F4F1EA; --muted:#9BA6B4; --mutedHi:#C4CCD6;
+    --serif:'Fraunces',Georgia,serif; --sans:'Inter',-apple-system,sans-serif;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{height:100%; background:#07090c; font-family:var(--sans); color:var(--text); overflow:hidden;}
+  #viewport{position:fixed; inset:0; display:flex; align-items:center; justify-content:center;}
+  #stage{position:relative; width:1280px; height:720px; transform-origin:center center; flex:none;}
+  .slide{position:absolute; inset:0; background:var(--bg); overflow:hidden;
+    padding:64px 72px; opacity:0; visibility:hidden; transition:opacity .45s ease;
+    display:flex; flex-direction:column;}
+  .slide.active{opacity:1; visibility:visible;}
+
+  .eyebrow{font-size:14px; font-weight:600; letter-spacing:.22em; text-transform:uppercase; color:var(--gold);}
+  h1.t{font-family:var(--serif); font-weight:600; font-size:46px; line-height:1.08; color:var(--text); margin-top:14px;}
+  .lead{font-size:19px; color:var(--mutedHi); margin-top:14px; max-width:1000px; line-height:1.4;}
+  .lead.gold{color:var(--gold); font-style:italic;}
+
+  .card{background:var(--panel); border:1px solid var(--border); border-radius:14px; padding:26px;}
+  .card.hi{background:var(--panel2); border-color:var(--gold);}
+  .card.top::before{content:""; display:block; height:4px; background:var(--gold); border-radius:4px; margin:-26px -26px 22px;}
+
+  .ico{width:60px; height:60px; border-radius:50%; background:var(--panel2); border:1px solid var(--gold);
+    display:flex; align-items:center; justify-content:center; color:var(--gold); font-size:28px; flex:none;}
+  .ico.lg{width:78px; height:78px; font-size:36px;}
+  .ico.sm{width:46px; height:46px; font-size:22px;}
+  .mono{width:96px; height:96px; border-radius:50%; background:var(--panel2); border:1px solid var(--gold);
+    display:flex; align-items:center; justify-content:center; color:var(--gold); font-family:var(--serif); font-weight:600; font-size:38px; flex:none;}
+
+  .grid{display:grid; gap:20px;}
+  h3{font-family:var(--serif); font-weight:600; font-size:21px; color:var(--text);}
+  .desc{font-size:14.5px; color:var(--muted); line-height:1.45; margin-top:8px;}
+
+  ul.clean{list-style:none;}
+  ul.clean li{font-size:16px; line-height:1.4; margin:14px 0; padding-left:30px; position:relative; color:var(--mutedHi);}
+  ul.clean li::before{position:absolute; left:0; top:1px; font-family:"tabler-icons"; font-size:17px;}
+  ul.gold li::before{content:"\ea5e"; color:var(--gold);}
+
+  .footer{position:absolute; left:72px; right:72px; bottom:30px; display:flex; justify-content:space-between;
+    font-size:11px; letter-spacing:.18em; color:var(--muted); text-transform:uppercase;}
+
+  .stat{font-family:var(--serif); font-weight:700; color:var(--gold);}
+
+  .rings{position:absolute; pointer-events:none;}
+  .ring{position:absolute; border-radius:50%; border:1px solid var(--border);}
+  .ring.gold{border-color:var(--gold);}
+
+  #nav{position:fixed; bottom:18px; left:50%; transform:translateX(-50%); display:flex; align-items:center; gap:16px; z-index:10;}
+  #nav button{background:rgba(31,38,48,.85); border:1px solid var(--border); color:var(--text);
+    width:38px; height:38px; border-radius:50%; cursor:pointer; font-size:18px; display:flex; align-items:center; justify-content:center;}
+  #nav button:hover{border-color:var(--gold); color:var(--gold);}
+  #counter{font-size:13px; color:var(--muted); min-width:52px; text-align:center; letter-spacing:.1em;}
+  #dots{position:fixed; top:50%; right:14px; transform:translateY(-50%); display:flex; flex-direction:column; gap:9px; z-index:10;}
+  #dots span{width:8px; height:8px; border-radius:50%; background:var(--border); cursor:pointer; transition:.2s;}
+  #dots span.on{background:var(--gold); transform:scale(1.3);}
+  #hint{position:fixed; bottom:20px; right:18px; font-size:11px; color:var(--muted); letter-spacing:.05em; z-index:10;}
+</style>
+</head>
+<body>
+<div id="viewport"><div id="stage"></div></div>
+
+<div id="nav">
+  <button id="prev" aria-label="Anterior"><i class="ti ti-chevron-left"></i></button>
+  <span id="counter"></span>
+  <button id="next" aria-label="Siguiente"><i class="ti ti-chevron-right"></i></button>
+</div>
+<div id="dots"></div>
+<div id="hint">← → para navegar</div>
+
+<script>
+const F = '<div class="footer"><span>Ads Alchemy &times; Savio</span><span>__N__</span></div>';
+function foot(n){ return F.replace('__N__', String(n).padStart(2,'0')); }
+const slides = [];
+
+/* 1 — PORTADA */
+slides.push(`
+<div class="slide" style="justify-content:center;">
+  <div class="rings" style="right:-120px; top:50%; transform:translateY(-50%);">
+    <div class="ring" style="width:680px;height:680px;left:-340px;top:-340px;"></div>
+    <div class="ring gold" style="width:520px;height:520px;left:-260px;top:-260px;"></div>
+    <div class="ring" style="width:360px;height:360px;left:-180px;top:-180px;"></div>
+    <div class="ico lg" style="position:absolute;left:-39px;top:-39px;"><i class="ti ti-rocket"></i></div>
+  </div>
+  <div style="position:relative; z-index:2;">
+    <div class="eyebrow" style="font-size:15px;">Propuesta &nbsp;·&nbsp; Meta Ads + Consultoría comercial</div>
+    <h1 class="t" style="font-size:84px; margin-top:24px; line-height:1;">Savio<br><span style="color:var(--gold);">&times; Ads Alchemy</span></h1>
+    <p class="lead" style="font-size:22px; margin-top:26px;">Gestión de campañas de Meta y consultoría comercial — ejecutadas de la mano para vender más.</p>
+    <div style="width:140px; height:2px; background:var(--gold); margin:30px 0 14px;"></div>
+    <div style="font-size:13px; letter-spacing:.12em; color:var(--muted); text-transform:uppercase;">Confidencial &nbsp;·&nbsp; Junio 2026</div>
+  </div>
+</div>`);
+
+/* 2 — EL ENFOQUE */
+slides.push(`
+<div class="slide">
+  <div class="eyebrow">El enfoque</div>
+  <h1 class="t">Dos frentes, un mismo objetivo: vender más</h1>
+  <p class="lead">No solo te traemos tráfico — trabajamos para que ese tráfico se convierta en ventas.</p>
+  <div class="grid" style="grid-template-columns:1fr 1fr; margin-top:30px; flex:1;">
+    <div class="card hi" style="display:flex; flex-direction:column; justify-content:center;">
+      <div class="ico lg"><i class="ti ti-speakerphone"></i></div>
+      <h3 style="font-size:25px; margin-top:20px;">Gestión de Meta ads</h3>
+      <p class="desc" style="font-size:15.5px; color:var(--mutedHi);">Estrategia, producción de creativos y optimización continua de tus campañas de Meta.</p>
+    </div>
+    <div class="card hi" style="display:flex; flex-direction:column; justify-content:center;">
+      <div class="ico lg"><i class="ti ti-presentation-analytics"></i></div>
+      <h3 style="font-size:25px; margin-top:20px;">Consultoría comercial</h3>
+      <p class="desc" style="font-size:15.5px; color:var(--mutedHi);">Mejoramos todo tu embudo de venta — de la calificación al cierre — con experiencia B2B.</p>
+    </div>
+  </div>
+  ${foot(2)}
+</div>`);
+
+/* 3 — PABLO CAMPOS */
+slides.push(`
+<div class="slide">
+  <div class="eyebrow">Quién maneja tu cuenta</div>
+  <h1 class="t">Pablo Campos, al frente de tus campañas</h1>
+  <div style="display:grid; grid-template-columns:1fr 1.2fr; gap:24px; margin-top:32px; flex:1;">
+    <div class="card hi" style="display:flex; flex-direction:column; justify-content:center; align-items:flex-start;">
+      <div class="mono">PC</div>
+      <h3 style="font-size:26px; margin-top:20px;">Pablo Campos</h3>
+      <div style="font-size:15px; color:var(--gold); margin-top:4px;">Co-fundador · Ads Alchemy</div>
+      <p class="desc" style="font-size:15px; margin-top:14px; color:var(--mutedHi);">Manejo directo de tus campañas — sin tercerizar tu cuenta a un junior.</p>
+    </div>
+    <div style="display:flex; flex-direction:column; gap:16px; justify-content:space-between;">
+      <div class="card" style="display:flex; gap:18px; align-items:center; flex:1;">
+        <div class="ico"><i class="ti ti-settings-cog"></i></div>
+        <div><h3 style="font-size:19px;">Manejo directo de tus campañas de Meta</h3><p class="desc">Estrategia y optimización en mis manos, no en una bandeja de tickets.</p></div>
+      </div>
+      <div class="card" style="display:flex; gap:18px; align-items:center; flex:1;">
+        <div class="ico"><i class="ti ti-chart-line"></i></div>
+        <div><h3 style="font-size:19px;">Experiencia en media buying y performance</h3><p class="desc">Años escalando cuentas D2C y de adquisición en Meta.</p></div>
+      </div>
+      <div class="card" style="display:flex; gap:18px; align-items:center; flex:1;">
+        <div class="ico"><i class="ti ti-briefcase"></i></div>
+        <div><h3 style="font-size:19px;">Background en ventas B2B</h3><p class="desc">Lo aplico a tu proceso comercial, no solo a la pauta.</p></div>
+      </div>
+    </div>
+  </div>
+  ${foot(3)}
+</div>`);
+
+/* 4 — ENTREGABLES */
+const del = [
+  ["video","24","Videos UGC","8 conceptos × 3 hooks","= 24 piezas"],
+  ["refresh","20","Iteraciones","Sobre los anuncios ganadores","= 20 piezas"],
+  ["photo","20","Anuncios estáticos","Diseño de alto impacto","= 20 piezas"],
+];
+slides.push(`
+<div class="slide">
+  <div class="eyebrow">Entregables mensuales</div>
+  <h1 class="t">65 anuncios al mes para alimentar Meta</h1>
+  <div class="grid" style="grid-template-columns:repeat(3,1fr); margin-top:34px;">
+    ${del.map(([i,big,h,sub,eq])=>`<div class="card" style="height:260px; position:relative;">
+      <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+        <div class="ico"><i class="ti ti-${i}"></i></div>
+        <div class="stat" style="font-size:72px; line-height:.9;">${big}</div></div>
+      <h3 style="margin-top:18px;">${h}</h3>
+      <div style="font-size:14px; color:var(--muted); margin-top:6px;">${sub}</div>
+      <div style="border-top:1px solid var(--border); margin-top:16px; padding-top:12px; color:var(--green); font-weight:600; font-size:16px;">${eq}</div>
+    </div>`).join("")}
+  </div>
+  <div class="card hi" style="display:flex; align-items:center; justify-content:space-between; margin-top:24px; padding:20px 28px;">
+    <div><span class="stat" style="font-size:34px;">65</span> <span style="font-size:19px;">anuncios nuevos cada mes</span></div>
+    <div style="font-size:16px; font-style:italic; color:var(--muted);">Volumen constante para no quemar la cuenta.</div>
+  </div>
+  ${foot(4)}
+</div>`);
+
+/* 5 — CONSULTORÍA COMERCIAL */
+const cons = [
+  ["user-check","Más leads calificados","Subimos la calidad del lead, no solo el volumen que llega."],
+  ["calendar-check","Mayor tasa de asistencia","Más citas atendidas (show-up) por tu equipo de ventas."],
+  ["route","Proceso comercial afinado","Optimizamos el flujo de venta de punta a punta."],
+  ["briefcase","Experiencia en ventas B2B","Aplicamos lo que funciona en venta consultiva B2B."],
+];
+slides.push(`
+<div class="slide">
+  <div class="eyebrow">El diferenciador</div>
+  <h1 class="t">Optimizamos todo tu embudo, no solo el tráfico</h1>
+  <p class="lead">Aportamos nuestra experiencia comercial para mejorar cada etapa hacia la venta:</p>
+  <div class="grid" style="grid-template-columns:repeat(4,1fr); margin-top:28px; flex:1;">
+    ${cons.map(([i,h,d])=>`<div class="card top"><div class="ico"><i class="ti ti-${i}"></i></div>
+      <h3 style="margin-top:18px; font-size:19px;">${h}</h3><p class="desc" style="font-size:13.5px;">${d}</p></div>`).join("")}
+  </div>
+  <p style="font-size:16px; font-weight:500; color:var(--mutedHi); margin-top:24px;">Más leads que califican + más citas atendidas + mejor cierre = más ventas con el mismo gasto.</p>
+  ${foot(5)}
+</div>`);
+
+/* 6 — CÓMO TRABAJAMOS */
+const work = [
+  ["phone","Llamada semanal de estrategia","Revisamos números, decisiones y próximos pasos cada semana."],
+  ["report","Entrega de reportes","Reportes claros de desempeño de campañas y embudo."],
+  ["refresh","Iteración constante","Ajustamos creativos y estrategia con base en los datos."],
+];
+slides.push(`
+<div class="slide">
+  <div class="eyebrow">Cadencia y seguimiento</div>
+  <h1 class="t">Cómo trabajamos juntos</h1>
+  <div class="grid" style="grid-template-columns:repeat(3,1fr); margin-top:36px; flex:1;">
+    ${work.map(([i,h,d])=>`<div class="card" style="display:flex; flex-direction:column; justify-content:center;"><div class="ico lg"><i class="ti ti-${i}"></i></div>
+      <h3 style="margin-top:20px;">${h}</h3><p class="desc">${d}</p></div>`).join("")}
+  </div>
+  ${foot(6)}
+</div>`);
+
+/* 7 — INVERSIÓN */
+slides.push(`
+<div class="slide">
+  <div class="eyebrow">La inversión</div>
+  <h1 class="t">Todo incluido en un solo fee</h1>
+  <div style="display:grid; grid-template-columns:1fr 1.25fr; gap:24px; margin-top:32px; flex:1;">
+    <div class="card hi" style="display:flex; flex-direction:column; justify-content:center;">
+      <div class="stat" style="font-size:62px; line-height:1; color:var(--text);">$35,000</div>
+      <div style="font-size:20px; color:var(--gold); font-weight:600; margin-top:10px;">+ IVA / mes</div>
+      <p class="desc" style="font-size:15px; margin-top:16px; color:var(--mutedHi);">Un fee fijo mensual por la gestión completa y la consultoría comercial.</p>
+    </div>
+    <div class="card" style="display:flex; flex-direction:column; justify-content:center;">
+      <div style="font-size:13px; letter-spacing:.16em; color:var(--muted); text-transform:uppercase; font-weight:600; margin-bottom:6px;">Qué incluye</div>
+      <ul class="clean gold">
+        <li>Gestión completa de tus campañas de Meta</li>
+        <li>65 anuncios al mes (24 videos + 20 iteraciones + 20 estáticos)</li>
+        <li>Consultoría comercial continua (calificación, asistencia y cierre)</li>
+        <li>Llamada semanal de estrategia</li>
+        <li>Entrega de reportes de desempeño</li>
+      </ul>
+    </div>
+  </div>
+  ${foot(7)}
+</div>`);
+
+/* 8 — CIERRE */
+slides.push(`
+<div class="slide" style="justify-content:center; background:#10141a;">
+  <div class="rings" style="left:50px; top:50%; transform:translateY(-50%);">
+    <div class="ring" style="width:560px;height:560px;left:-280px;top:-280px;"></div>
+    <div class="ring gold" style="width:400px;height:400px;left:-200px;top:-200px;"></div>
+    <div class="ring" style="width:250px;height:250px;left:-125px;top:-125px;"></div>
+    <div class="ico lg" style="position:absolute;left:-39px;top:-39px;"><i class="ti ti-seeding"></i></div>
+  </div>
+  <div style="position:relative; z-index:2; margin-left:360px;">
+    <div class="eyebrow">El siguiente paso</div>
+    <h1 class="t" style="font-size:50px; margin-top:18px; line-height:1.1;">Crezcamos las ventas<br>de Savio —<br><span style="color:var(--gold);">de la mano.</span></h1>
+    <p class="lead" style="margin-top:24px; max-width:660px;">Gestión de Meta + consultoría comercial por <span style="color:var(--gold); font-weight:600;">$35,000 + IVA al mes</span>, con Pablo Campos al frente. Si te interesa, arrancamos.</p>
+    <div style="width:140px; height:2px; background:var(--gold); margin:28px 0 12px;"></div>
+    <div style="font-size:13px; letter-spacing:.12em; color:var(--muted); text-transform:uppercase;">Ads Alchemy &nbsp;·&nbsp; Meta Ads + Consultoría</div>
+  </div>
+</div>`);
+
+/* ---------- render + nav ---------- */
+const stage = document.getElementById('stage');
+stage.innerHTML = slides.join("");
+const els = [...stage.querySelectorAll('.slide')];
+const dots = document.getElementById('dots');
+els.forEach((_,i)=>{ const s=document.createElement('span'); s.onclick=()=>go(i); dots.appendChild(s); });
+const dotEls = [...dots.children];
+let cur = 0;
+function go(i){ cur = Math.max(0, Math.min(els.length-1, i));
+  els.forEach((e,k)=>e.classList.toggle('active', k===cur));
+  dotEls.forEach((e,k)=>e.classList.toggle('on', k===cur));
+  document.getElementById('counter').textContent = String(cur+1).padStart(2,'0')+' / '+String(els.length).padStart(2,'0');
+}
+document.getElementById('next').onclick=()=>go(cur+1);
+document.getElementById('prev').onclick=()=>go(cur-1);
+document.addEventListener('keydown',e=>{
+  if(e.key==='ArrowRight'||e.key===' '||e.key==='PageDown'){go(cur+1); e.preventDefault();}
+  if(e.key==='ArrowLeft'||e.key==='PageUp'){go(cur-1); e.preventDefault();}
+  if(e.key==='Home')go(0); if(e.key==='End')go(els.length-1);
+});
+
+function fit(){ const s = Math.min(window.innerWidth/1280, window.innerHeight/720);
+  stage.style.transform = 'scale('+s+')'; }
+window.addEventListener('resize', fit); fit(); go(0);
+</script>
+</body>
+</html>
